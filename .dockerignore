@@ -1,0 +1,63 @@
+# Documentation
+README.md
+*.md
+
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Development files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.sublime-*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Database
+db.sqlite3
+db.sqlite3-journal
+
+# Media files
+media/
+
+# Static files (if collected)
+staticfiles/
+
+# Prometheus and Grafana configs (not needed in Django container)
+prometheus/
+grafana/
+
+# Test files
+.pytest_cache/
+.coverage
+htmlcov/
