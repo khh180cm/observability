@@ -61,3 +61,6 @@ grafana/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# LICENSE
+LICENSE
