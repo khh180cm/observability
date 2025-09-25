@@ -1,13 +1,6 @@
 # Django Observability Toy Project
 
-Django + Prometheus + Grafana를 활용한 가관측성(Observability) 토이 프로젝트입니다.
-
-## 🎯 프로젝트 목적
-
-- **가관측성 학습**: Prometheus와 Grafana를 활용한 모니터링 시스템 구축
-- **메트릭 수집**: Django 애플리케이션의 다양한 메트릭 수집 및 시각화
-- **API 테스트**: 다양한 HTTP 상태 코드(200, 400, 500)를 반환하는 테스트 API 제공
-- **성능 모니터링**: 응답 시간, 요청 수, 에러율 등의 메트릭 모니터링
+Django + Prometheus + Grafana를 활용한 가관측성(Observability) 토이 프로젝트
 
 ## 🏗️ 프로젝트 구조
 
@@ -19,20 +12,28 @@ observability/
 │   └── ...
 ├── observability/                # Django 프로젝트 설정
 │   ├── settings/                 # 환경별 설정 분리
+│   │   ├── __init__.py          # 설정 패키지 초기화
 │   │   ├── base.py              # 기본 설정
 │   │   ├── local.py             # 로컬 개발 설정
 │   │   └── production.py        # 프로덕션 설정
-│   └── urls.py                  # 메인 URL 설정
+│   └── ...                  
 ├── grafana/                      # Grafana 설정
 │   └── provisioning/            # 자동 프로비저닝 설정
+│       ├── datasources/         # 데이터 소스 설정
+│       │   └── prometheus.yml   # Prometheus 데이터 소스
+│       └── dashboards/          # 대시보드 설정
+│           └── dashboard.yml    # 대시보드 프로비저닝
 ├── prometheus/                   # Prometheus 설정
 │   └── config/                  # Prometheus 설정 파일들
 │       └── prometheus.yml       # 메인 설정 파일
 ├── docker-compose.local.yml     # 로컬 개발용 Docker Compose
 ├── Dockerfile                   # Django 앱용 Docker 이미지
 ├── .dockerignore               # Docker 빌드 시 제외할 파일들
+├── .gitignore                  # Git 제외 파일 목록
 ├── requirements.txt             # Python 의존성
-└── env.example                  # 환경변수 예시 파일
+├── env.example                  # 환경변수 예시 파일
+├── manage.py                    # Django 관리 스크립트
+└── LICENSE                      # 라이선스 파일
 ```
 
 ## 🚀 빠른 시작
@@ -51,7 +52,7 @@ cp env.example .env
 # SECRET_KEY=your-secret-key
 ```
 
-### 2. Docker로 실행
+### 2. 도커 컴포즈로 실행
 
 ```bash
 # 모든 서비스 실행 (Django + Prometheus + Grafana)
@@ -88,47 +89,6 @@ docker-compose -f docker-compose.local.yml -p observability-local up --build
 - Docker & Docker Compose
 - Git
 
-
-## 📈 모니터링 및 메트릭
-
-### 수집되는 메트릭
-- `django_requests_total`: 총 요청 수 (메서드, 엔드포인트, 상태별)
-- `django_request_duration_seconds`: 요청 응답 시간
-- `django_active_connections`: 활성 연결 수
-
-### Grafana 대시보드
-Grafana에서 다음과 같은 대시보드를 구성할 수 있습니다:
-- 요청 수 및 응답 시간 그래프
-- 에러율 모니터링
-- 엔드포인트별 성능 분석
-
-## 🛠️ 개발 및 디버깅
-
-### 로그 확인
-```bash
-# Django 앱 로그 확인
-docker-compose -f docker-compose.local.yml logs api
-
-# Prometheus 로그 확인
-docker-compose -f docker-compose.local.yml logs prometheus
-
-# Grafana 로그 확인
-docker-compose -f docker-compose.local.yml logs grafana
-```
-
-### 데이터베이스 마이그레이션
-```bash
-# 마이그레이션 실행
-docker-compose -f docker-compose.local.yml run api python manage.py migrate
-
-# 슈퍼유저 생성
-docker-compose -f docker-compose.local.yml run api python manage.py createsuperuser
-```
-
-### Django 관리자 접속
-- URL: http://localhost:8000/admin
-- 위에서 생성한 슈퍼유저 계정으로 로그인
-
 ## 🧪 테스트
 
 ### API 테스트 예시
@@ -153,10 +113,3 @@ curl http://localhost:8000/api/metrics
 ab -n 100 -c 10 http://localhost:8000/api/random
 
 ```
-## 📄 라이선스
-
-이 프로젝트는 MIT 라이선스 하에 배포됩니다. 자세한 내용은 `LICENSE` 파일을 참조하세요.
-
-## 📞 문의
-
-프로젝트에 대한 질문이나 제안사항이 있으시면 이슈를 생성해 주세요.
