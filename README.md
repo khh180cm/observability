@@ -1,40 +1,6 @@
-# Django Observability Toy Project
+# Django Observability Project
 
-Django + Prometheus + Grafana를 활용한 가관측성(Observability) 토이 프로젝트
-
-## 🏗️ 프로젝트 구조
-
-```
-observability/
-├── api/                          # 가관측성 테스트용 API 앱
-│   ├── views.py                  # API 엔드포인트들
-│   ├── urls.py                   # API URL 라우팅
-│   └── ...
-├── observability/                # Django 프로젝트 설정
-│   ├── settings/                 # 환경별 설정 분리
-│   │   ├── __init__.py          # 설정 패키지 초기화
-│   │   ├── base.py              # 기본 설정
-│   │   ├── local.py             # 로컬 개발 설정
-│   │   └── production.py        # 프로덕션 설정
-│   └── ...                  
-├── grafana/                      # Grafana 설정
-│   └── provisioning/            # 자동 프로비저닝 설정
-│       ├── datasources/         # 데이터 소스 설정
-│       │   └── prometheus.yml   # Prometheus 데이터 소스
-│       └── dashboards/          # 대시보드 설정
-│           └── dashboard.yml    # 대시보드 프로비저닝
-├── prometheus/                   # Prometheus 설정
-│   └── config/                  # Prometheus 설정 파일들
-│       └── prometheus.yml       # 메인 설정 파일
-├── docker-compose.local.yml     # 로컬 개발용 Docker Compose
-├── Dockerfile                   # Django 앱용 Docker 이미지
-├── .dockerignore               # Docker 빌드 시 제외할 파일들
-├── .gitignore                  # Git 제외 파일 목록
-├── requirements.txt             # Python 의존성
-├── env.example                  # 환경변수 예시 파일
-├── manage.py                    # Django 관리 스크립트
-└── LICENSE                      # 라이선스 파일
-```
+Django + Prometheus + Grafana + Loki + Promtail를 활용한 가관측성(Observability) 토이 프로젝트
 
 ## 🚀 빠른 시작
 
