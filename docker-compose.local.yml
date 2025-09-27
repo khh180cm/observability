@@ -38,7 +38,27 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     depends_on:
       - prometheus
+      - loki
+
+  loki:
+    image: grafana/loki:latest
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/config:/etc/loki
+      - loki_data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+
+  promtail:
+    image: grafana/promtail:latest
+    volumes:
+      - ./promtail/config:/etc/promtail
+      - ./api_requests.log:/var/log/api_requests.log:ro
+    command: -config.file=/etc/promtail/promtail.yml
+    depends_on:
+      - loki
 
 volumes:
   prometheus_data:
   grafana_data:
+  loki_data:
