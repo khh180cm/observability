@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "cloudwatch-logs": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-aws-cloudwatch-logs"
+      ],
+      "env": {
+        "AWS_REGION": "ap-northeast-2"
+      }
+    }
+  }
+}
