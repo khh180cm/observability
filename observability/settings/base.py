@@ -160,17 +160,114 @@ LOGGING = {
             'class': 'logging.StreamHandler',
             'formatter': 'json',
         },
-        'file': {
-            'class': 'logging.FileHandler',
-            'filename': 'api_requests.log',
-            'formatter': 'json',
-        },
+        # File handler removed - logs sent to CloudWatch via OTLP
+        # 'file': {
+        #     'class': 'logging.FileHandler',
+        #     'filename': 'api_requests.log',
+        #     'formatter': 'json',
+        # },
     },
     'loggers': {
         'api_requests': {
-            'handlers': ['console', 'file'],
+            'handlers': ['console'],  # Console only, ADOT handles forwarding
             'level': 'INFO',
             'propagate': False,
         },
+        'django': {
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
     },
 }
+
+# Celery Configuration
+CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379/0')
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379/0')
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'UTC'
+CELERY_ENABLE_UTC = True
+
+# Redis Configuration
+REDIS_HOST = config('REDIS_HOST', default='localhost')
+REDIS_PORT = config('REDIS_PORT', default='6379', cast=int)
+
+# Sentry Configuration - REMOVED
+# Error tracking now handled by CloudWatch Logs Insights
+# Use CloudWatch Logs filters to query errors:
+# fields @timestamp, @message
+# | filter @message like /ERROR/
+# | sort @timestamp desc
+
+# OpenTelemetry Configuration
+# Sends traces to AWS X-Ray via ADOT Collector
+import os
+OTEL_EXPORTER_OTLP_ENDPOINT = config('OTEL_EXPORTER_OTLP_ENDPOINT', default='http://localhost:4318')
+OTEL_SERVICE_NAME = config('OTEL_SERVICE_NAME', default='observability-django')
+OTEL_TRACES_EXPORTER = config('OTEL_TRACES_EXPORTER', default='otlp')
+OTEL_METRICS_EXPORTER = config('OTEL_METRICS_EXPORTER', default='otlp')
+
+# OpenTelemetry Instrumentation
+from opentelemetry import trace, metrics
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.instrumentation.django import DjangoInstrumentor
+from opentelemetry.instrumentation.requests import RequestsInstrumentor
+from opentelemetry.instrumentation.redis import RedisInstrumentor
+
+# AWS X-Ray compatible resource attributes
+resource = Resource(attributes={
+    "service.name": OTEL_SERVICE_NAME,
+    "service.version": "1.0.0",
+    "deployment.environment": config('ENVIRONMENT', default='local'),
+    # AWS-specific attributes for X-Ray
+    "cloud.provider": "aws",
+    "cloud.platform": "aws_ecs",  # Change to aws_ec2, aws_lambda as needed
+})
+
+# Set up the tracer provider for X-Ray
+tracer_provider = TracerProvider(resource=resource)
+
+# Configure OTLP exporter (ADOT Collector forwards to X-Ray)
+otlp_trace_exporter = OTLPSpanExporter(
+    endpoint=f"{OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces",
+)
+
+# Add span processor
+tracer_provider.add_span_processor(BatchSpanProcessor(otlp_trace_exporter))
+
+# Set the global tracer provider
+trace.set_tracer_provider(tracer_provider)
+
+# Set up metrics provider for CloudWatch
+otlp_metric_exporter = OTLPMetricExporter(
+    endpoint=f"{OTEL_EXPORTER_OTLP_ENDPOINT}/v1/metrics",
+)
+
+metric_reader = PeriodicExportingMetricReader(
+    exporter=otlp_metric_exporter,
+    export_interval_millis=60000,  # Export every 60 seconds
+)
+
+meter_provider = MeterProvider(
+    resource=resource,
+    metric_readers=[metric_reader],
+)
+
+metrics.set_meter_provider(meter_provider)
+
+# Instrument Django, HTTP requests, and Redis
+DjangoInstrumentor().instrument()
+RequestsInstrumentor().instrument()
+RedisInstrumentor().instrument()
+
+# AWS CloudWatch Configuration
+AWS_REGION = config('AWS_REGION', default='ap-northeast-2')
+CLOUDWATCH_LOG_GROUP = config('CLOUDWATCH_LOG_GROUP', default='/aws/observability/django')
+CLOUDWATCH_NAMESPACE = config('CLOUDWATCH_NAMESPACE', default='Observability/Django')
