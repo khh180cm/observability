@@ -9,56 +9,55 @@ services:
       - .:/app
     environment:
       - DEBUG=1
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://adot-collector:4318
+      - AWS_REGION=ap-northeast-2
+      # AWS credentials (use IAM role in production)
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
     command: python manage.py runserver 0.0.0.0:8000
     depends_on:
-      - prometheus
+      - redis
+      - adot-collector
 
-  prometheus:
-    image: prom/prometheus:latest
+  # Redis for Celery broker/backend (will use ElastiCache in production)
+  redis:
+    image: redis:7-alpine
     ports:
-      - "9090:9090"
+      - "6379:6379"
     volumes:
-      - ./prometheus/config:/etc/prometheus
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/etc/prometheus/console_libraries'
-      - '--web.console.templates=/etc/prometheus/consoles'
-      - '--web.enable-lifecycle'
+      - redis_data:/data
+    command: redis-server --appendonly yes
 
-  grafana:
-    image: grafana/grafana:latest
-    ports:
-      - "3000:3000"
+  # Celery worker for async tasks
+  celery_worker:
+    build: .
     volumes:
-      - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning
+      - .:/app
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - DEBUG=1
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://adot-collector:4318
+      - AWS_REGION=ap-northeast-2
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+    command: celery -A observability worker -l info
     depends_on:
-      - prometheus
-      - loki
+      - redis
+      - adot-collector
 
-  loki:
-    image: grafana/loki:latest
+  # AWS Distro for OpenTelemetry Collector (MELT sidecar)
+  adot-collector:
+    image: public.ecr.aws/aws-observability/aws-otel-collector:latest
     ports:
-      - "3100:3100"
+      - "4317:4317"   # OTLP gRPC
+      - "4318:4318"   # OTLP HTTP
+      - "8888:8888"   # Metrics endpoint (ADOT self-monitoring)
     volumes:
-      - ./loki/config:/etc/loki
-      - loki_data:/loki
-    command: -config.file=/etc/loki/local-config.yaml
-
-  promtail:
-    image: grafana/promtail:latest
-    volumes:
-      - ./promtail/config:/etc/promtail
-      - ./api_requests.log:/var/log/api_requests.log:ro
-    command: -config.file=/etc/promtail/promtail.yml
-    depends_on:
-      - loki
+      - ./adot/config.yaml:/etc/otel-collector-config.yaml
+    environment:
+      - AWS_REGION=ap-northeast-2
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+    command: ["--config=/etc/otel-collector-config.yaml"]
 
 volumes:
-  prometheus_data:
-  grafana_data:
-  loki_data:
+  redis_data:

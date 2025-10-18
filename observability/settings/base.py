@@ -142,6 +142,8 @@ CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:
 CORS_ALLOW_CREDENTIALS = True
 
 # Logging Configuration
+# Logs are sent to CloudWatch Logs via ADOT Collector
+# APILoggingMiddleware sends logs through OpenTelemetry SDK
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
