@@ -1,10 +1,58 @@
+# ==============================================================================
+# Django Observability Stack - AWS ADOT + CloudWatch MELT Architecture
+# ==============================================================================
+# This stack sends telemetry to AWS services via ADOT Collector:
+# - Metrics → CloudWatch Metrics (namespace: Observability/Django)
+# - Logs → CloudWatch Logs (log group: /aws/observability/django)
+# - Traces → AWS X-Ray (with distributed tracing)
+# - Errors → CloudWatch Logs Insights
+#
+# Target Scale: MAU 200K, 660K registered users
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Core Django Framework
+# ------------------------------------------------------------------------------
 Django==5.0.1
 djangorestframework==3.14.0
 django-cors-headers==4.3.1
 psycopg2-binary==2.9.7
 python-decouple==3.8
 Pillow==10.0.1
-django-prometheus==2.3.1
-prometheus-client==0.19.0
-user-agents==2.2.0
-python-json-logger==2.0.7
+
+# ------------------------------------------------------------------------------
+# M - Metrics (CloudWatch Metrics via ADOT Collector)
+# ------------------------------------------------------------------------------
+# ADOT Collector scrapes /api/metrics endpoint (django-prometheus)
+# and also receives OpenTelemetry metrics via OTLP
+django-prometheus==2.3.1          # Automatic Django middleware metrics
+prometheus-client==0.19.0         # Custom metrics (Counter, Histogram, Gauge)
+
+# ------------------------------------------------------------------------------
+# E - Errors & L - Logs (CloudWatch Logs via ADOT Collector)
+# ------------------------------------------------------------------------------
+# APILoggingMiddleware outputs structured JSON logs to console
+# ADOT Collector captures console logs and forwards to CloudWatch Logs
+user-agents==2.2.0                # User agent parsing for request logs
+python-json-logger==2.0.7         # Structured JSON logging for CloudWatch
+
+# ------------------------------------------------------------------------------
+# T - Traces (AWS X-Ray via ADOT Collector)
+# ------------------------------------------------------------------------------
+# OpenTelemetry auto-instrumentation for Django, Celery, Redis, HTTP requests
+# ADOT Collector converts OTLP traces to X-Ray format
+opentelemetry-api==1.21.0
+opentelemetry-sdk==1.21.0
+opentelemetry-instrumentation-django==0.42b0      # Auto-instrument Django views
+opentelemetry-instrumentation-requests==0.42b0    # Auto-instrument HTTP clients
+opentelemetry-instrumentation-redis==0.42b0       # Auto-instrument Redis operations
+opentelemetry-instrumentation-celery==0.42b0      # Auto-instrument Celery tasks
+opentelemetry-exporter-otlp==1.21.0               # OTLP exporter to ADOT Collector
+
+# ------------------------------------------------------------------------------
+# Async Task Queue (Distributed Tracing Enabled)
+# ------------------------------------------------------------------------------
+# Celery workers are auto-instrumented by OpenTelemetry
+# TraceID propagation: API → Celery → Redis
+celery==5.3.4                     # Distributed task queue
+redis==5.0.1                      # Message broker and result backend (ElastiCache in production)
