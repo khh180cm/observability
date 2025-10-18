@@ -53,9 +53,12 @@ media/
 # Static files (if collected)
 staticfiles/
 
-# Prometheus and Grafana configs (not needed in Django container)
+# Old observability configs (no longer used)
 prometheus/
 grafana/
+loki/
+promtail/
+tempo/
 
 # Test files
 .pytest_cache/

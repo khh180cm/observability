@@ -17,9 +17,14 @@ media
 .env.production
 *.env
 
-# Docker volumes
+# Docker volumes (old - no longer used)
 prometheus_data/
 grafana_data/
+loki_data/
+tempo_data/
+
+# Docker volumes (current)
+redis_data/
 
 # If your build process includes running collectstatic, then you probably don't need or want to include staticfiles/
 # in your Git repository. Update and uncomment the following line accordingly.
